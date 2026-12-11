@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RailFlow 압력센서</title>
+    <link rel="stylesheet" href="monitor.css">
+    <link rel="stylesheet" href="screens.css?v=pressure-calibration-1">
+    <script src="equipment.js?v=host-led-1" defer></script>
+</head>
+<body data-screen="pressure">
+    <main>
+        <header>
+            <div>
+                <a class="home-link" href="/">← RailFlow 메인</a>
+                <h1>압력센서</h1>
+                <p class="equipment-status" id="pressure-status" role="status">Uno 연결 대기</p>
+            </div>
+        </header>
+        <div class="port-controls">
+            <label for="port">Uno 포트</label>
+            <select id="port" disabled><option value="">Uno 연결 대기</option></select>
+            <button id="connect" type="button" disabled>연결</button>
+            <button id="disconnect" type="button" disabled>포트 해제</button>
+            <button id="reset-peaks" type="button" disabled>최고값 초기화</button>
+        </div>
+        <p class="detail" id="equipment-error" role="status" hidden></p>
+        <p class="detail" id="pressure-frame" hidden></p>
+        <p class="detail">초록은 빈 상판, 주황·빨강은 각 색이 시작할 하중을 올리고 저장하세요. 화면과 차량 LED가 저장한 기준을 함께 사용합니다.</p>
+        <div id="sensor-cards" class="screen-grid equipment-grid"></div>
+        <p class="detail">Arduino IDE에서 업로드할 때는 먼저 포트를 해제하세요.</p>
+    </main>
+    <template id="sensor-card">
+        <article class="monitor">
+            <div class="display-header"><h2></h2><span class="indicator" hidden></span></div>
+            <dl class="readings">
+                <div><dt></dt><dd>–</dd></div>
+                <div><dt></dt><dd>–</dd></div>
+                <div><dt></dt><dd>–</dd></div>
+                <div><dt>합산 지표 (ADC 합계)</dt><dd>–</dd></div>
+                <div><dt>영점 보정값</dt><dd>–</dd></div>
+                <div><dt>누적 최고값</dt><dd>–</dd></div>
+            </dl>
+            <fieldset class="pressure-calibration">
+                <legend>무게 기준 저장</legend>
+                <div><button type="button" data-stage="green" disabled>초록 영점 저장</button><output data-stage="green">미저장</output></div>
+                <div><button type="button" data-stage="orange" disabled>주황 기준 저장</button><output data-stage="orange">미저장</output></div>
+                <div><button type="button" data-stage="red" disabled>빨강 기준 저장</button><output data-stage="red">미저장</output></div>
+            </fieldset>
+            <p class="detail calibration-feedback" role="status" hidden></p>
+        </article>
+    </template>
+</body>
+</html>

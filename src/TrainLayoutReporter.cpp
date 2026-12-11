@@ -15,15 +15,16 @@ void printTrainLayout(std::ostream& output)
            << TrainLayout::TOTAL_BODY_LENGTH_CM << " cm\n"
            << "FSRs per car: " << TrainLayout::FSR_PER_CAR << "\n"
            << "Total FSRs: " << TrainLayout::TOTAL_FSR_COUNT << "\n"
-           << "Top view: each row runs along the " << TrainLayout::CAR_LENGTH_CM
-           << " cm length axis.\n";
+           << "FSR model: FSR402\n"
+           << "Top view: three FSRs form a triangle in each car.\n"
+           << "Channel mapping:\n";
 
     for (std::size_t car = 0; car < TrainLayout::CAR_COUNT; ++car)
     {
         output << "CAR" << car + 1 << " [";
         for (std::size_t sensor = 0; sensor < TrainLayout::FSR_PER_CAR; ++sensor)
         {
-            if (sensor != 0) output << " -- ";
+            if (sensor != 0) output << ", ";
             const auto channel = TrainLayout::channelIndex(car, sensor);
             output << "FSR" << sensor + 1 << "/C" << channel << "/adc" << channel;
         }

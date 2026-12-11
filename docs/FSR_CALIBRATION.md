@@ -5,8 +5,8 @@ regression, polynomial fitting, lookup table, tare algorithm, 승객 수 추론�
 SerialVehicleLoadSource / CompositeInputSource / freshness / LED 연결도 이번 범위가 아니다.
 기존 `railflow`, `railflow_serial_monitor`, firmware와 raw CSV schema는 변경하지 않는다.
 
-FSR 3개는 30cm 길이 방향으로 일렬 배치하며, 정확한 센서 간격은 아직 미확정이다.
-실제 배치와 조립 형태에 따라 보정 값이 달라질 수 있다.
+25 × 15 cm 차량의 FSR402 3개는 삼각형으로 배치한다. 장착 좌표와 간격은 제작 단계에서 정한다.
+최종 바닥판을 조립한 상태에서 보정하고, 같은 기준추를 앞·중앙·뒤에 놓아 차량 전체 추정 하중이 일관적인지 확인한다.
 [FINAL_MODEL_LAYOUT.md](FINAL_MODEL_LAYOUT.md)를 참조한다.
 
 ## Build / CLI
@@ -129,7 +129,7 @@ Duplicate/Backward 수, 안정화 폐기 줄 수, 중단 여부, 파일 경로�
 7. 동일 조건과 하중을 올리거나 내리는 조건에서 반복 데이터가 달라질 수 있음을 기록한다.
    개별 FSR response 차이, 위치별 load sharing, creep/hysteresis 가능성을 확인한다.
 
-**개별 FSR ADC는 weight가 아니며 `adc0 + adc1 + adc2`를 gram으로 취급하지 않는다.**
+**호차 하중을 g으로 표시하려면 [해당 호차의 세 채널](FINAL_MODEL_LAYOUT.md)을 각각 보정한 뒤 하중을 합산한다.**
 최종 calibration model은 이렇게 확보한 실측 dataset을 보고 이후 단계에서 결정한다.
 
 ## 자동 검증과 미검증 범위

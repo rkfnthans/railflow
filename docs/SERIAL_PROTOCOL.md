@@ -6,7 +6,7 @@ Arduino raw acquisition sketch와 Windows/POSIX 시리얼 transport, monitor, CS
 배선과 사용법은 [FSR_HARDWARE_BRINGUP.md](FSR_HARDWARE_BRINGUP.md)를 참고한다.
 실제 하드웨어 검증과 calibration은 별도 단계다.
 
-차량 크기와 FSR 일렬 배치는 [FINAL_MODEL_LAYOUT.md](FINAL_MODEL_LAYOUT.md)에 정리되어 있다.
+차량 크기와 FSR402 삼각형 배치는 [FINAL_MODEL_LAYOUT.md](FINAL_MODEL_LAYOUT.md)에 정리되어 있다.
 
 ## Wire format
 
@@ -30,19 +30,30 @@ sequence는 0..18446744073709551615, deviceMillis는 0..4294967295다.
 leading zero는 허용하지만 전체 줄 길이 제한은 유지한다.
 최대 내용 길이는 80바이트, LF 포함 81바이트, CRLF 포함 82바이트다.
 
+## 컴퓨터에서 보내는 LED 명령
+
+기본 스케치는 센서 프레임을 보낸 뒤 같은 포트로 `RFL1,AGR\n`과 같은 명령을 받는다.
+세 문자는 순서대로 1·2·3호차이며 `0`은 소등, `G`는 초록, `A`는 주황, `R`은 빨강이다.
+잘못된 명령은 기존 표시를 바꾸지 않는다. 마지막 유효한 명령에서 1초가 지나면 소등한다.
+
+RailFlow 압력 모니터는 `railflow_serial_monitor <포트> --raw-rf1 --led-control`을 실행하고, 표준 출력의 RF1 프레임마다
+표준 입력으로 색 명령 한 줄을 답한다. 센서 수신과 CSV의 RF1 형식은 그대로다.
+
 ## 채널 배치
 
 | ADC index / MUX channel | 차량 | 상판 지지점 |
 | --- | --- | --- |
 | 0 | CAR1 | FSR1 |
-| 1 | CAR1 | FSR2 |
-| 2 | CAR1 | FSR3 |
-| 3 | CAR2 | FSR1 |
-| 4 | CAR2 | FSR2 |
-| 5 | CAR2 | FSR3 |
-| 6 | CAR3 | FSR1 |
-| 7 | CAR3 | FSR2 |
+| 1 | CAR1 | FSR3 |
+| 2 | CAR2 | FSR1 |
+| 3 | CAR2 | FSR3 |
+| 4 | CAR3 | FSR1 |
+| 5 | CAR3 | FSR2 |
+| 6 | CAR1 | FSR2 |
+| 7 | CAR2 | FSR2 |
 | 8 | CAR3 | FSR3 |
+
+RF1과 원시 CSV에는 위 순서대로 ADC를 기록한다. 모니터의 호차별 표시는 FSR1, FSR2, FSR3 순서다.
 
 다른 ADC 범위나 채널 구조를 도입하면 RF1 정의를 바꾸지 말고 새 protocol version을 사용한다.
 

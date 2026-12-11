@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RailFlow 카메라 인원 인식</title>
+    <link rel="stylesheet" href="monitor.css">
+    <link rel="stylesheet" href="screens.css?v=camera-live-1">
+    <script src="equipment.js?v=camera-live-1" defer></script>
+</head>
+<body data-screen="camera">
+    <main>
+        <header>
+            <div>
+                <a class="home-link" href="/">← RailFlow 메인</a>
+                <h1>카메라 인원 인식</h1>
+                <p class="equipment-status" id="camera-status" role="status">카메라 데이터 대기</p>
+            </div>
+        </header>
+        <div class="port-controls">
+            <label for="camera-index">카메라 번호</label>
+            <input id="camera-index" type="number" min="0" max="31" step="1" value="0" required>
+            <button id="camera-start" type="button">카메라 시작</button>
+            <button id="camera-stop" type="button" disabled>영상 중지</button>
+        </div>
+        <p class="detail" id="camera-error" role="status" hidden></p>
+        <div class="camera-view">
+            <figure class="camera-preview">
+                <div class="camera-picture">
+                    <img id="camera-frame" width="1280" height="720" alt="객실과 승강장 경계 및 검출된 머리를 표시한 실시간 카메라 영상" hidden>
+                    <p id="camera-frame-wait">카메라를 시작하면 영상이 표시됩니다.</p>
+                </div>
+                <figcaption class="detail">하늘색 경계는 객실, 노란색 경계는 승강장입니다. 잠깐 놓친 머리는 최대 2초간 집계에 남습니다.</figcaption>
+            </figure>
+            <div id="camera-cards" class="screen-grid equipment-grid">
+                <article class="monitor"><h2>1호차</h2><dl class="readings"><div><dt>객실 앞쪽</dt><dd>–</dd></div><div><dt>객실 뒤쪽</dt><dd>–</dd></div><div><dt>1호차 앞 승강장</dt><dd>–</dd></div></dl></article>
+                <article class="monitor"><h2>2호차</h2><dl class="readings"><div><dt>객실 앞쪽</dt><dd>–</dd></div><div><dt>객실 뒤쪽</dt><dd>–</dd></div><div><dt>2호차 앞 승강장</dt><dd>–</dd></div></dl></article>
+                <article class="monitor"><h2>3호차</h2><dl class="readings"><div><dt>객실 앞쪽</dt><dd>–</dd></div><div><dt>객실 뒤쪽</dt><dd>–</dd></div><div><dt>3호차 앞 승강장</dt><dd>–</dd></div></dl></article>
+            </div>
+        </div>
+        <a class="home-link" href="index.html">차량별 이동 안내 보기 →</a>
+    </main>
+</body>
+</html>

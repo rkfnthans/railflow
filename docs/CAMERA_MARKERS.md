@@ -1,5 +1,32 @@
 # 색상 마커 기반 승객 검출
 
+## 스티로폼 머리 확인
+
+현재 소스를 빌드한 뒤 `START_RAILFLOW` 메뉴 **9번**에서 카메라와 색상을 선택한다.
+`all`은 파랑·노랑·녹색·검정·갈색·빨강을 한 프레임에서 함께 찾는다. 집계 대상은 이 여섯 색이다. 색상 이름을
+선택하면 그 색만 검사한다. 미리보기에 후보의 테두리, 중심, 색상, 현재 프레임의 개수를 표시한다.
+
+```sh
+/bin/bash scripts/launch-posix.sh railflow_camera_preview --camera 0 --detect-heads all \
+    --width 1920 --height 1080 --fps 30
+/bin/bash scripts/launch-posix.sh railflow_camera_preview --test-pattern --detect-heads all --frames 3 --no-preview
+```
+
+직접 만든 Windows 빌드에서는 `build\native\windows-x64\Release\railflow_camera_preview.exe`에
+같은 옵션을 사용할 수 있다. `--save-frame`에 PNG 경로를 주면 종료 시 마지막 프레임을 저장한다.
+메뉴 9번에서는 `1920×1080`과 `30fps`를 요청한다. 창의 상단에서 실제 해상도와 처리 속도를 확인할 수 있다.
+카메라나 연결 방식이 Full HD를 지원하지 않으면 `--width 1280 --height 720 --fps 30`으로 실행할 수 있다.
+고해상도에서도 최소 후보 면적은 `640×480`에서의 기준을 상한으로 두어 먼 머리를 걸러내는 현상을 줄인다.
+장비 없는 테스트는 검출 대상인 합성 타원 여섯 개와 집계에서 제외한 흰색 타원을 사용한다.
+출력에 `TEST_PATTERN`이 표시된다.
+
+검출은 색상, 면적, 둥근 정도를 기준으로 한다. 무광 중간 회색처럼 모델과 구분되는 배경에서,
+머리 전체가 화면에 들어오고 서로 닿지 않게 배치한다. 검은 머리 주변의 짙은 그림자를 줄인다.
+배경만 둔 상태에서 0개인지 먼저 확인한 뒤
+실제 머리의 색과 개수를 화면과 비교한다. 위치 추천을 위한 승객 수는 기존 Mock 경로를 사용한다.
+주변 물체가 함께 잡히면 미리보기에서 `R`을 눌러 실험 영역을 드래그하고 Enter를 누른다.
+영역을 지정하면 그 안의 후보만 센다. `C`로 전체 화면 검사로 돌아간다.
+
 ## 빌드
 
 OpenCV 4 C++ 개발 패키지의 core, imgproc, imgcodecs, videoio 모듈이 필요하다.

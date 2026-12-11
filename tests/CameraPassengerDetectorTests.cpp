@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <opencv2/imgproc.hpp>
 #include "CameraPassengerDetector.hpp"
+#include "HeadColorDetector.hpp"
 #include "ZoneConfig.hpp"
 #include "ZoneManager.hpp"
 
@@ -115,6 +116,36 @@ int main()
     try { detector.detect(cv::Mat::zeros(20, 20, CV_8UC1)); }
     catch (const std::invalid_argument&) { formatRejected = true; }
     check(formatRejected, "unsupported image format rejected");
+
+    cv::Mat headsFrame(300, 600, CV_8UC3, cv::Scalar::all(120));
+    cv::ellipse(headsFrame, {85, 100}, {24, 34}, 0, 0, 360, {230, 50, 20}, cv::FILLED);
+    cv::ellipse(headsFrame, {180, 100}, {24, 34}, 0, 0, 360, {230, 50, 20}, cv::FILLED);
+    cv::ellipse(headsFrame, {275, 100}, {24, 34}, 0, 0, 360, {18, 20, 230}, cv::FILLED);
+    cv::rectangle(headsFrame, {365, 65}, {505, 80}, {230, 50, 20}, cv::FILLED);
+    cv::circle(headsFrame, {0, 220}, 35, {230, 50, 20}, cv::FILLED);
+    const auto blueHeads = detectHeadCandidates(headsFrame, "blue");
+    check(blueHeads.size() == 2 && blueHeads.front().color == "blue", "same-color heads counted separately; strip and clipped blob ignored");
+    check(detectHeadCandidates(headsFrame, "all").size() == 3, "multiple colors in one frame");
+    check(detectHeadCandidates(headsFrame, "yellow").empty(), "unselected colors excluded");
+
+    cv::Mat litFoam(300, 600, CV_8UC3, cv::Scalar::all(165));
+    cv::ellipse(litFoam, {85, 100}, {24, 34}, 0, 0, 360, {185, 158, 142}, cv::FILLED);
+    cv::ellipse(litFoam, {180, 100}, {24, 34}, 0, 0, 360, {160, 165, 195}, cv::FILLED);
+    cv::ellipse(litFoam, {275, 100}, {24, 34}, 0, 0, 360, {155, 219, 232}, cv::FILLED);
+    cv::ellipse(litFoam, {370, 100}, {24, 34}, 0, 0, 360, {240, 240, 240}, cv::FILLED);
+    const auto litHeads = detectHeadCandidates(litFoam, "all");
+    check(litHeads.size() == 3 && litHeads[0].color == "yellow" && litHeads[1].color == "black" &&
+        litHeads[2].color == "brown", "pale yellow, lightened black and brown are counted once while white is ignored");
+    const auto brownHeads = detectHeadCandidates(litFoam, "brown");
+    check(brownHeads.size() == 1 && brownHeads.front().marker.center.x == 180,
+        "brown-only mode finds muted brown independently of black and yellow");
+
+    cv::Mat distantHeads(1080, 1920, CV_8UC3, cv::Scalar::all(165));
+    cv::circle(distantHeads, {1200, 700}, 13, {18, 20, 230}, cv::FILLED);
+    cv::circle(distantHeads, {1300, 700}, 5, {18, 20, 230}, cv::FILLED);
+    const auto distant = detectHeadCandidates(distantHeads, "red");
+    check(distant.size() == 1 && distant.front().marker.center.x == 1200,
+        "Full HD detects a distant head while still rejecting smaller color specks");
 
     std::cout << "Checks passed: " << passed << '/' << total << '\n';
     return passed == total ? 0 : 1;

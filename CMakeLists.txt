@@ -2,9 +2,20 @@ cmake_minimum_required(VERSION 3.20)
 
 project(RailFlow LANGUAGES CXX)
 
+option(RAILFLOW_ENABLE_OPENCV "Build optional color-marker passenger detection" OFF)
+option(RAILFLOW_ENABLE_CAMERA_PREVIEW "Build camera preview with OpenCV highgui" ON)
+option(RAILFLOW_FETCH_OPENCV "Download and build pinned OpenCV if not installed" OFF)
+if(APPLE AND RAILFLOW_ENABLE_OPENCV AND RAILFLOW_ENABLE_CAMERA_PREVIEW)
+    enable_language(OBJCXX)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# Keep RailFlow executables together even when OpenCV sets EXECUTABLE_OUTPUT_PATH.
+if(NOT DEFINED CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+endif()
 
 
 function(railflow_enable_warnings target_name)
@@ -122,6 +133,15 @@ if(railflow_native_serial)
             "-DRAILFLOW_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/cli-check"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/CliSmokeTests.cmake")
         set_tests_properties(CliSmokeTests PROPERTIES TIMEOUT 40)
+        add_test(NAME NativeLauncherTests COMMAND ${CMAKE_COMMAND}
+            "-DRAILFLOW_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DRAILFLOW_EXECUTABLE=$<TARGET_FILE:railflow>"
+            "-DRAILFLOW_MONITOR=$<TARGET_FILE:railflow_serial_monitor>"
+            "-DRAILFLOW_TARGET_WINDOWS=${WIN32}"
+            "-DRAILFLOW_RUNNER=${CMAKE_CROSSCOMPILING_EMULATOR}"
+            "-DRAILFLOW_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/native-launcher-check"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/NativeLauncherTests.cmake")
+        set_tests_properties(NativeLauncherTests PROPERTIES TIMEOUT 100)
     endif()
 endif()
 
@@ -140,18 +160,24 @@ if(UNIX AND BUILD_TESTING)
     set_tests_properties(PosixSerialTransportTests PROPERTIES TIMEOUT 10)
 endif()
 
-option(RAILFLOW_ENABLE_OPENCV "Build optional color-marker passenger detection" OFF)
-option(RAILFLOW_ENABLE_CAMERA_PREVIEW "Build camera preview with OpenCV highgui" ON)
 if(RAILFLOW_ENABLE_OPENCV)
     set(railflow_opencv_components core imgproc imgcodecs videoio)
     if(RAILFLOW_ENABLE_CAMERA_PREVIEW)
         list(APPEND railflow_opencv_components highgui)
     endif()
-    find_package(OpenCV 4 REQUIRED COMPONENTS ${railflow_opencv_components})
+    find_package(OpenCV 4 QUIET COMPONENTS ${railflow_opencv_components})
+    if(NOT OpenCV_FOUND)
+        if(RAILFLOW_FETCH_OPENCV)
+            include(cmake/FetchOpenCV.cmake)
+        else()
+            message(FATAL_ERROR "OpenCV 4 not found. Use BUILD_RAILFLOW, set OpenCV_DIR, or enable RAILFLOW_FETCH_OPENCV.")
+        endif()
+    endif()
     add_library(railflow_camera STATIC
         src/CameraPassengerDetector.cpp
         src/CameraFrameReader.cpp
         src/CameraPreviewOptions.cpp
+        src/HeadColorDetector.cpp
     )
     target_include_directories(railflow_camera SYSTEM PUBLIC ${OpenCV_INCLUDE_DIRS})
     target_link_libraries(railflow_camera PUBLIC railflow_core ${OpenCV_LIBS})
@@ -166,6 +192,8 @@ if(RAILFLOW_ENABLE_OPENCV)
         target_link_libraries(railflow_camera_preview PRIVATE railflow_camera railflow_console)
         railflow_enable_warnings(railflow_camera_preview)
         if(APPLE)
+            target_sources(railflow_camera_preview PRIVATE examples/macos_camera_permission.mm)
+            target_link_libraries(railflow_camera_preview PRIVATE "-framework AVFoundation" "-framework Foundation")
             target_link_options(railflow_camera_preview PRIVATE
                 "LINKER:-sectcreate,__TEXT,__info_plist,${CMAKE_CURRENT_SOURCE_DIR}/cmake/CameraInfo.plist")
             set_property(TARGET railflow_camera_preview APPEND PROPERTY
@@ -181,6 +209,12 @@ if(RAILFLOW_ENABLE_OPENCV)
     endif()
 
     if(BUILD_TESTING)
+        add_executable(camera_zone_calibration_tests tests/CameraZoneCalibrationTests.cpp)
+        target_include_directories(camera_zone_calibration_tests PRIVATE examples)
+        target_link_libraries(camera_zone_calibration_tests PRIVATE railflow_camera)
+        railflow_enable_warnings(camera_zone_calibration_tests)
+        add_test(NAME CameraZoneCalibrationTests COMMAND camera_zone_calibration_tests)
+
         add_executable(camera_preview_options_tests tests/CameraPreviewOptionsTests.cpp)
         target_link_libraries(camera_preview_options_tests PRIVATE railflow_camera)
         railflow_enable_warnings(camera_preview_options_tests)
@@ -196,9 +230,39 @@ if(RAILFLOW_ENABLE_OPENCV)
         railflow_enable_warnings(camera_frame_reader_tests)
         add_test(NAME CameraFrameReaderTests COMMAND camera_frame_reader_tests)
     endif()
+    # Installed Windows OpenCV may use DLLs; fetched OpenCV is static.
+    if(WIN32 AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.21)
+        foreach(program railflow_detect railflow_camera_preview camera_zone_calibration_tests
+                camera_preview_options_tests camera_passenger_detector_tests camera_frame_reader_tests)
+            if(TARGET ${program})
+                add_custom_command(TARGET ${program} POST_BUILD
+                    COMMAND "${CMAKE_COMMAND}"
+                        "-DRAILFLOW_RUNTIME_DLLS=$<TARGET_RUNTIME_DLLS:${program}>"
+                        "-DRAILFLOW_RUNTIME_DIR=$<TARGET_FILE_DIR:${program}>"
+                        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyRuntimeDlls.cmake"
+                    VERBATIM)
+            endif()
+        endforeach()
+    endif()
 endif()
 
 if(BUILD_TESTING)
+    add_executable(pressure_led_logic_tests tests/PressureLedLogicTests.cpp)
+    target_include_directories(pressure_led_logic_tests PRIVATE firmware/railflow_fsr_led_test)
+    railflow_enable_warnings(pressure_led_logic_tests)
+    add_test(NAME PressureLedLogicTests COMMAND pressure_led_logic_tests)
+
+    add_executable(pressure_led_two_sensor_tests tests/PressureLedLogicTests.cpp)
+    target_include_directories(pressure_led_two_sensor_tests PRIVATE firmware/railflow_fsr_led_test)
+    target_compile_definitions(pressure_led_two_sensor_tests PRIVATE RAILFLOW_LED_TEST_SENSOR_COUNT=2)
+    railflow_enable_warnings(pressure_led_two_sensor_tests)
+    add_test(NAME PressureLedTwoSensorTests COMMAND pressure_led_two_sensor_tests)
+
+    add_executable(vehicle_load_led_tests tests/VehicleLoadLedTests.cpp)
+    target_include_directories(vehicle_load_led_tests PRIVATE firmware/railflow_fsr_uno)
+    railflow_enable_warnings(vehicle_load_led_tests)
+    add_test(NAME VehicleLoadLedTests COMMAND vehicle_load_led_tests)
+
     # Compile the same Windows framing/read loop with a fake COM byte source on every host.
     add_executable(win32_serial_transport_tests tests/Win32SerialTransportTests.cpp src/Win32SerialLineTransport.cpp)
     target_include_directories(win32_serial_transport_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

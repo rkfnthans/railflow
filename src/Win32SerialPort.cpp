@@ -2,6 +2,8 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include <algorithm>
+#include <stdexcept>
 #include <system_error>
 #include "Win32SerialPort.hpp"
 
@@ -46,21 +48,26 @@ namespace
             settings.fErrorChar = FALSE;
             settings.fAbortOnError = FALSE;
             if (!::SetCommState(handle_, &settings)) portError("SetCommState (8N1)");
+            configureTimeouts(0);
+        }
+
+        void write(std::string_view bytes) override
+        {
+            while (!bytes.empty())
+            {
+                const auto count = static_cast<DWORD>(std::min<std::size_t>(bytes.size(), 512));
+                DWORD written{};
+                if (!::WriteFile(handle_, bytes.data(), count, &written, nullptr))
+                    portError("Write COM port (check connection)");
+                if (written == 0) throw std::runtime_error("COM write timed out");
+                bytes.remove_prefix(written);
+            }
         }
 
         Win32SerialRead read(std::span<char> buffer, std::chrono::milliseconds timeout) override
         {
             const auto waitMs = static_cast<DWORD>(timeout.count());
-            if (waitMs != configuredWaitMs_)
-            {
-                // Return queued bytes immediately, otherwise wait for the first byte or deadline.
-                COMMTIMEOUTS timeouts{};
-                timeouts.ReadIntervalTimeout = MAXDWORD;
-                timeouts.ReadTotalTimeoutMultiplier = waitMs == 0 ? 0 : MAXDWORD;
-                timeouts.ReadTotalTimeoutConstant = waitMs;
-                if (!::SetCommTimeouts(handle_, &timeouts)) portError("SetCommTimeouts (check COM connection)");
-                configuredWaitMs_ = waitMs;
-            }
+            if (waitMs != configuredWaitMs_) configureTimeouts(waitMs);
             DWORD size{};
             if (!::ReadFile(handle_, buffer.data(), static_cast<DWORD>(buffer.size()), &size, nullptr))
                 portError("Read COM port (check connection and restart capture)");
@@ -76,6 +83,18 @@ namespace
         }
 
     private:
+        void configureTimeouts(DWORD waitMs)
+        {
+            // Return queued bytes immediately, otherwise wait for the first byte or deadline.
+            COMMTIMEOUTS timeouts{};
+            timeouts.ReadIntervalTimeout = MAXDWORD;
+            timeouts.ReadTotalTimeoutMultiplier = waitMs == 0 ? 0 : MAXDWORD;
+            timeouts.ReadTotalTimeoutConstant = waitMs;
+            timeouts.WriteTotalTimeoutConstant = 100;
+            if (!::SetCommTimeouts(handle_, &timeouts)) portError("SetCommTimeouts (check COM connection)");
+            configuredWaitMs_ = waitMs;
+        }
+
         HANDLE handle_;
         DWORD configuredWaitMs_{MAXDWORD};
     };

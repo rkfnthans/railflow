@@ -1,14 +1,18 @@
 #include <Arduino.h>
 #include <stdint.h>
+#include "FsrChannelLayout.hpp"
+#include "VehicleLedConfig.hpp"
+#if RAILFLOW_VEHICLE_LED_MODE != 0
+#include "VehicleLedStrip.hpp"
+#endif
 
 // Keep acquisition preprocessing identical when collecting future calibration data.
 namespace AcquisitionConfig
 {
     constexpr uint8_t SELECT_PINS[4] = {2, 3, 4, 5}; // S0 (LSB) .. S3 (MSB)
     constexpr uint8_t SIGNAL_PIN = A0;
-    // CAR1 FSR1..3 -> C0..2, CAR2 FSR1..3 -> C3..5, CAR3 FSR1..3 -> C6..8.
-    // The three sensors in each car are aligned along its 30 cm length.
-    constexpr uint8_t CHANNEL_COUNT = 9;
+    // RF1 always sends raw ADC values in physical MUX order, C0 through C8.
+    constexpr uint8_t CHANNEL_COUNT = FsrChannelLayout::channelCount;
     constexpr unsigned long BAUD_RATE = 115200UL;
     constexpr uint32_t FRAME_PERIOD_MS = 100;
     constexpr unsigned int SETTLING_US = 100;
@@ -18,6 +22,10 @@ namespace AcquisitionConfig
     static_assert(SAMPLES_PER_CHANNEL > 0, "At least one ADC sample is required");
     static_assert(FRAME_PERIOD_MS > 0 && FRAME_PERIOD_MS < 0x80000000UL, "Invalid frame period");
 }
+
+#if RAILFLOW_VEHICLE_LED_MODE != 0
+static_assert(AcquisitionConfig::CHANNEL_COUNT == VehicleLoadLed::channelCount, "LED channel mapping must match RF1");
+#endif
 
 uint64_t sequence = 0;
 uint32_t lastAcquisitionMillis = 0;
@@ -64,12 +72,18 @@ void setup()
     // MUX EN is physically tied LOW/GND. Each channel has its own FSR divider.
     analogReference(DEFAULT);
     Serial.begin(AcquisitionConfig::BAUD_RATE);
+#if RAILFLOW_VEHICLE_LED_MODE != 0
+    VehicleLedStrip::begin();
+#endif
     lastAcquisitionMillis = static_cast<uint32_t>(millis()) - AcquisitionConfig::FRAME_PERIOD_MS;
 }
 
 void loop()
 {
     const uint32_t now = static_cast<uint32_t>(millis());
+#if RAILFLOW_VEHICLE_LED_MODE == 4
+    VehicleLedStrip::updateFromHost(now);
+#endif
     // Unsigned subtraction is safe across millis() wrap. Skip missed periods; no catch-up burst.
     if (static_cast<uint32_t>(now - lastAcquisitionMillis) < AcquisitionConfig::FRAME_PERIOD_MS) return;
     lastAcquisitionMillis = now;
@@ -87,4 +101,7 @@ void loop()
         Serial.print(adc[channel]);
     }
     Serial.write('\n'); // LF only; no diagnostic text on the RF1 stream
+#if RAILFLOW_VEHICLE_LED_MODE != 0 && RAILFLOW_VEHICLE_LED_MODE != 4
+    VehicleLedStrip::update(adc, now);
+#endif
 }

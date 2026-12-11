@@ -1,6 +1,6 @@
 # RailFlow 개발 상태
 
-확정된 3량(차량당 30×15×약15cm)과 길이방향 FSR 일렬 3개 배치는 [FINAL_MODEL_LAYOUT.md](FINAL_MODEL_LAYOUT.md)를 참고한다.
+확정된 3량(차량당 25 × 15 × 약 15 cm)과 차량별 FSR402 3개 삼각형 배치는 [FINAL_MODEL_LAYOUT.md](FINAL_MODEL_LAYOUT.md)를 참고한다.
 
 ## 빌드와 실행
 
@@ -72,11 +72,11 @@ UNASSIGNED로 처리할 수 있다. NaN/Inf, 투영 불가능한 점, 정수 범
    raw ADC를 단순 평균해 g으로 취급하지 않는다. 보정 곡선·settling 시간은 실측한다.
 4. Camera/Serial을 합성하는 InputSource에 취득 시각과 freshness 정책을 추가한다.
    오래된 입력을 정상 실시간 입력처럼 재사용하지 않는다.
-5. Guidance 결과의 논리적 LED 출력 모델과 WS2812 전송 모듈을 분리하고,
-   기록된 입력 replay로 전체 통합 테스트를 추가한다.
+5. Uno는 차량별 실측 보정값을 합산해 WS2812 스트립의 초록·주황·빨강을 제어한다.
+   [차량별 하중과 LED](VEHICLE_LOAD_LED.md)에 모드와 보정 설정을 정리했다. PC의 Guidance 안내는 별도 연동 단계다.
 
 CameraPassengerDetector와 CameraFrameReader는 차량 하중을 생성하지 않는다.
 향후 CameraPassengerDetector + SerialVehicleLoadSource를 CompositeInputSource로
-합성한다. 실제 Uno/FSR 검증, CompositeInputSource, FSR calibration, LED 하드웨어 제어는 아직 남아 있다.
+합성한다. 최종 조립 상태의 FSR 실측 보정과 LED 점등 검증, CompositeInputSource 연동이 남아 있다.
 확정 기준은 차량 3량, 차량당 FSR 3개, 약 100g당 모형 승객 1명/실제 16명,
 1kg=정원 100%다. 1kg은 센서 최대값이 아니며 2kg 이상에서도 혼잡도를 clamp하지 않는다.

@@ -65,6 +65,32 @@ PosixSerialLineTransport::PosixSerialLineTransport(const std::string& device, Po
 
 PosixSerialLineTransport::~PosixSerialLineTransport() { close(); }
 
+void PosixSerialLineTransport::writeBytes(std::string_view bytes)
+{
+    if (!isOpen()) throw std::logic_error("Serial transport is closed");
+    using Clock = std::chrono::steady_clock;
+    const auto deadline = Clock::now() + std::chrono::milliseconds{100};
+    while (!bytes.empty())
+    {
+        const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now());
+        if (remaining.count() <= 0) throw std::runtime_error("Serial write timed out");
+        pollfd port{fd_, POLLOUT, 0};
+        const auto ready = ::poll(&port, 1, static_cast<int>(remaining.count()));
+        if (ready < 0)
+        {
+            if (errno == EINTR) continue;
+            osError("poll serial device for writing");
+        }
+        if (ready == 0) continue;
+        if (port.revents & (POLLERR | POLLHUP | POLLNVAL))
+            throw std::runtime_error("Serial device disconnected during write");
+        const auto size = ::write(fd_, bytes.data(), bytes.size());
+        if (size > 0) bytes.remove_prefix(static_cast<std::size_t>(size));
+        else if (size < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)
+            osError("write serial device");
+    }
+}
+
 void PosixSerialLineTransport::close() noexcept
 {
     if (fd_ >= 0)

@@ -18,6 +18,8 @@ GitHub 저장소를 복제하거나 Download ZIP으로 받아 전체 압축을 �
 railflow/
   START_RAILFLOW.cmd       Windows 시작
   START_RAILFLOW.command   Mac 시작
+  BUILD_RAILFLOW.cmd       Windows 전체 빌드·테스트
+  BUILD_RAILFLOW.command   Mac 전체 빌드·테스트
   TEST_SYSTEM.cmd         Windows 검사
   TEST_SYSTEM.command     Mac 검사
   bin/
@@ -32,8 +34,8 @@ railflow/
 제외한다. GitHub에서 폴더 전체를 받으면 준비된 실행 파일을 사용하므로 개발 도구와 OpenCV의
 별도 설치 없이 시작할 수 있다.
 
-메뉴에서 Mock 데모, 차량 배치, 카메라 미리보기, 카메라 검색, 표시 테스트,
-raw ADC 모니터와 보정 기록기를 실행한다. 차량 규격은 1량 30×15×약15cm, 총 3량·FSR 9개다.
+메뉴에서 Mock 데모, 차량 배치, 카메라 미리보기, 카메라 검색, 표시 테스트, 전체 빌드·테스트,
+raw ADC 모니터와 보정 기록기를 실행한다. 차량은 총 3량이며, 1량은 25 × 15 × 약 15 cm다. 각 차량의 FSR402 3개는 삼각형으로 배치하며 총 9개를 사용한다.
 카메라에서는 현재 연결된 번호를 선택한다. 확인된 사용자 Windows 설정은 카메라 1번 / DirectShow다.
 Mac에서는 자동 backend로 AVFoundation을 사용한다. 시리얼 포트는 Windows의 `COM10` 형식,
 Mac의 `/dev/cu.usbserial-…` 형식으로 입력하며, 해당 운영체제의 통신 구현을 사용한다.
@@ -68,16 +70,55 @@ chmod +x START_RAILFLOW.command bin/macos/*
 
 ## 소스 수정 후 빌드
 
-저장소와 소스 ZIP 모두 두 운영체제용 `bin`과 같은 시작 파일이 포함된다.
-준비된 실행 파일이 없으면 현재 컴퓨터용 CMake 빌드를 수행한다.
-빌드 도구는 Windows에서 Visual Studio C++ Build Tools와 CMake, Mac에서 Xcode Command Line Tools와 CMake를 사용한다.
-카메라 프로그램의 소스 빌드에는 C++용 OpenCV 4의 core, imgproc, imgcodecs, videoio, highgui 모듈이 필요하다.
+Windows와 Mac 모두 같은 소스를 수정하고 현재 컴퓨터용 전체 프로그램을 빌드할 수 있다.
+저장소 또는 소스 ZIP 전체가 필요하다. 실행 파일만 있는 별도 runtime ZIP에는 소스가 없다.
 
-운영체제별 빌드 디렉터리는 `build/native` 아래에 생성한다. `OpenCV_DIR` 설정은 각 컴퓨터에 설치한
-OpenCVConfig.cmake 위치를 사용한다. 실행 패키지에는 OpenCV를 정적으로 링크한 프로그램이 포함된다.
-준비된 실행 패키지로 카메라를 볼 때는 OpenCV를 별도로 설치하지 않는다.
-소스를 수정한 뒤에는 각 컴퓨터에서 CMake로 다시 빌드하고 해당 빌드 폴더의 실행 파일을 사용한다.
-`bin`의 프로그램은 미리 빌드한 버전이며, 저장소용 실행 파일을 갱신하는 절차는 아래와 같다.
+처음에 다음 개발 도구를 준비한다.
+
+- Windows: Visual Studio 2022 C++ Build Tools의 **C++를 사용한 데스크톱 개발** 워크로드,
+  Windows SDK, CMake 3.21 이상. 설치 후 터미널을 다시 연다.
+- Mac: `xcode-select --install`로 Xcode Command Line Tools를 설치하고 CMake 3.20 이상을 준비한다.
+  Homebrew가 설치돼 있다면 `brew install cmake`를 사용할 수 있다.
+
+Windows에서는 루트의 `BUILD_RAILFLOW.cmd`, Mac에서는 `BUILD_RAILFLOW.command`를 더블클릭한다.
+기존 시작 메뉴의 **8번**으로도 같은 빌드를 실행한다. 전체 빌드는 혼잡도 데모, 시리얼 모니터,
+보정 기록기, 카메라 미리보기, 마커 검출기와 자동 테스트를 포함한다. 처음에는 시간이 걸릴 수 있다.
+
+C++용 OpenCV 4가 있으면 사용한다. 없으면 체크섬을 검증한 OpenCV 4.12.0 소스를 자동 다운로드해
+필요한 5개 모듈을 정적으로 빌드한다. 이 최초 다운로드에는 인터넷이 필요하다.
+Python의 `pip install opencv-python`은 이 C++ 빌드에 필요한 개발 패키지를 대신하지 않는다.
+OpenCV를 설치한 경로를 직접 지정할 수도 있다.
+
+```powershell
+.\BUILD_RAILFLOW.cmd "-DOpenCV_DIR=C:\opencv\build"
+```
+
+```sh
+./BUILD_RAILFLOW.command -DOpenCV_DIR=/path/to/lib/cmake/opencv4
+```
+
+빌드와 테스트가 모두 성공하면 `START_RAILFLOW`와 `TEST_SYSTEM`이 **현재 컴퓨터의 새 빌드**를
+우선 사용한다. 빌드에 실패하면 오류를 고친 뒤 빌드 파일을 다시 실행한다. 예전 `bin` 프로그램으로
+조용히 넘어가지 않는다. GitHub에 올리는 기존 Windows·Mac용 `bin`은 빌드 과정에서 덮어쓰지 않는다.
+
+소스 수정 후에는 빌드 파일을 다시 실행한다. 매번 새로 전부 컴파일하지 않고 바뀐 부분을 갱신한다.
+결과는 `build/native/windows-x64`, `build/native/macos-arm64` 또는
+`build/native/macos-x86_64`에 저장되며 GitHub에는 올리지 않는다.
+
+인터넷 없이 핵심 기능만 빌드하려면 다음 명령을 사용한다. 이 구성에서는 카메라 프로그램이
+생성되지 않으므로, 다시 사용할 때는 전체 빌드를 실행한다.
+
+```powershell
+.\BUILD_RAILFLOW.cmd --core
+```
+
+```sh
+./BUILD_RAILFLOW.command --core
+```
+
+일반 CMake 빌드도 가능하다. OpenCV 없는 핵심 빌드는 기존처럼 `RAILFLOW_ENABLE_OPENCV=OFF`를
+사용한다. 전체 빌드는 `RAILFLOW_ENABLE_OPENCV=ON`, `RAILFLOW_FETCH_OPENCV=ON`으로 설정한다.
+직접 CMake로 만든 별도 빌드 폴더의 프로그램은 그 경로에서 실행한다.
 
 명령으로 차량 배치를 바로 확인할 수도 있다.
 

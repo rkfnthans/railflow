@@ -27,6 +27,24 @@ int main()
         && parse({"--backend", "msmf"}).backend == CameraBackend::MediaFoundation
         && parse({"--probe"}).probe && parse({"--test-pattern", "--frames", "3"}).testPattern
         && parse({"--help"}).help
+        && parse({"--detect-heads", "black", "--save-frame", "test.png"}).headColor == "black"
+        && parse({"--detect-heads", "brown"}).headColor == "brown"
+        && parse({"--detect-heads", "all", "--head-zones", "zones.json"}).headZonesFile == "zones.json"
+        && parse({"--test-pattern", "--live-frame", "preview.jpg", "--no-preview"}).liveFrame == "preview.jpg"
+        && rejects({"--live-frame"}) && rejects({"--probe", "--live-frame", "preview.jpg"})
+        && rejects({"--live-frame", "preview.jpg", "--save-frame", "preview.jpg"})
+        && parse({"--detect-heads", "all", "--head-zones", "zones.json", "--zone-layout", "layout.yml",
+                  "--no-preview"}).zoneLayoutFile == "layout.yml"
+        && parse({"--detect-heads", "all", "--head-zones", "zones.json", "--zone-layout", "layout.yml",
+                  "--calibrate-zones"}).calibrateZones
+        && rejects({"--calibrate-zones"})
+        && rejects({"--detect-heads", "all", "--head-zones", "zones.json", "--zone-layout", "layout.yml",
+                    "--calibrate-zones", "--no-preview"})
+        && rejects({"--detect-heads", "all", "--zone-layout", "layout.yml"})
+        && rejects({"--head-zones", "zones.json"})
+        && rejects({"--detect-heads", "all", "--head-zones", "zones.json", "--no-preview"})
+        && rejects({"--detect-heads", "magenta"}) && rejects({"--probe", "--detect-heads", "all"})
+        && rejects({"--detect-heads", "white"})
         && rejects({"--camera", "-1"}) && rejects({"--camera", "32"})
         && rejects({"--frames", "3x"}) && rejects({"--frames", "1000001"})
         && rejects({"--width", "0"}) && rejects({"--height", "50000"})

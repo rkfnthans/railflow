@@ -43,6 +43,13 @@ void Win32SerialLineTransport::close() noexcept
     lines_.reset();
 }
 
+void Win32SerialLineTransport::writeBytes(std::string_view bytes)
+{
+    if (!isOpen()) throw std::logic_error("Serial transport is closed");
+    try { port_->write(bytes); }
+    catch (...) { close(); throw; }
+}
+
 std::optional<ReceivedSerialLine> Win32SerialLineTransport::readLine()
 {
     if (!isOpen()) throw std::logic_error("Serial transport is closed");

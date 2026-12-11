@@ -76,7 +76,7 @@ int main()
             check(stats.validFrames == 5 && stats.invalidLines == 2, "invalid counted and monitoring continues");
         }
         check(replay.exhausted(), "all replay lines processed");
-        check(output.str().find("CAR1 raw: 231 228 235\nCAR2 raw: 410 398 405\nCAR3 raw: 120 118 121")
+        check(output.str().find("CAR1 raw: 231 120 228\nCAR2 raw: 235 118 410\nCAR3 raw: 398 405 121")
               != std::string::npos, "CAR channel mapping");
         for (const char* status : {"First", "Sequential", "Duplicate", "Skipped", "Backward"})
             check(output.str().find(std::string("status=") + status) != std::string::npos, status);
@@ -110,6 +110,14 @@ int main()
         const auto withoutCsv = runSerialMonitor(finalFrame, output, errors, nullptr,
             [&] { return finalFrame.exhausted(); });
         check(withoutCsv.validFrames == 1, "monitor without recording and callback stop");
+
+        const std::string rawLine = "RF1,10,100,231,228,235,410,398,405,120,118,121";
+        Replay rawReplay{{{"invalid RF1", timestamp}, {rawLine, timestamp}}};
+        std::ostringstream rawOutput;
+        const auto rawStats = runSerialMonitor(rawReplay, rawOutput, errors, nullptr, [] { return false; }, 1,
+            SerialMonitorFormat::RawRf1);
+        check(rawStats.validFrames == 1 && rawStats.invalidLines == 1 && rawOutput.str() == rawLine + '\n',
+              "raw output contains only valid RF1 lines in MUX order");
     }
     catch (const std::exception& error)
     {

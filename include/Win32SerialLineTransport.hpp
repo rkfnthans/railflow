@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string_view>
 #include "SerialLineBuffer.hpp"
 
 class Win32SerialPort;
@@ -14,6 +15,7 @@ public:
     Win32SerialLineTransport& operator=(const Win32SerialLineTransport&) = delete;
 
     std::optional<ReceivedSerialLine> readLine() override;
+    void writeBytes(std::string_view bytes);
     void close() noexcept;
     bool isOpen() const noexcept { return static_cast<bool>(port_); }
     std::size_t discardedOverlongLines() const noexcept { return lines_.discardedOverlongLines(); }

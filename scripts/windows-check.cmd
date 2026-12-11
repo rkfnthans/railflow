@@ -20,12 +20,17 @@ if errorlevel 1 (
 set "report=%checkDir%\windows-test.txt"
 set "failures=0"
 set "checks=0"
-> "%report%" echo RailFlow Windows and Mac package check, car length 30 cm
+> "%report%" echo RailFlow Windows and Mac package check, car length 25 cm
 >> "%report%" ver
 >> "%report%" echo Package directory: %packageDir%
 >> "%report%" echo Test directory: %checkDir%
 set "binaryDir=%packageDir%bin\windows-x64\"
 if not exist "%binaryDir%railflow.exe" set "binaryDir=%packageDir%"
+if not exist "%packageDir%build\native\windows-x64\.railflow-ready" goto hashBinaries
+set "binaryDir=%packageDir%build\native\windows-x64\Release\"
+if not exist "%binaryDir%railflow.exe" set "binaryDir=%packageDir%build\native\windows-x64\"
+:hashBinaries
+>> "%report%" echo Executable directory: %binaryDir%
 for %%F in (railflow.exe railflow_serial_monitor.exe railflow_calibration_record.exe railflow_camera_preview.exe) do (
     >> "%report%" echo SHA256 %%F
     certutil.exe -hashfile "%binaryDir%%%F" SHA256 >> "%report%" 2>&1

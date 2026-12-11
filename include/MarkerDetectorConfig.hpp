@@ -15,4 +15,8 @@ struct MarkerDetectorConfig
     int morphologyKernelSize{3}; // 양의 홀수, elliptical kernel
     int openingIterations{1};
     int closingIterations{1}; // 0이면 해당 morphology 단계 생략
+    // Optional shape checks for rounded heads; zero leaves marker behavior unchanged.
+    double minCircularity{};
+    double minAspectRatio{};
+    bool rejectFrameEdge{};
 };

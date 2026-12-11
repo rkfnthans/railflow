@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RailFlow 실시간 모니터</title>
+    <link rel="stylesheet" href="monitor.css">
+    <link rel="stylesheet" href="screens.css">
+    <script src="equipment.js" defer></script>
+</head>
+<body data-screen="home">
+    <main>
+        <header class="portal-header">
+            <div>
+                <h1>RailFlow</h1>
+                <p class="simulation">3량 모형 실시간 모니터</p>
+            </div>
+        </header>
+        <nav class="screen-grid" aria-label="RailFlow 화면 선택">
+            <a class="screen-card" href="index.html">
+                <h2>차량 안내</h2>
+                <p>호차별 혼잡 상태, 객실 앞뒤 이동 안내와 모의 화재 시연을 봅니다.</p>
+                <span class="screen-open">차량 안내 열기 →</span>
+            </a>
+            <a class="screen-card" href="sensors.html">
+                <h2>압력센서</h2>
+                <p>Uno에서 9개 센서값을 읽고 호차별 합산 지표와 LED 판정 색을 봅니다.</p>
+                <span class="equipment-status" id="pressure-status">Uno 연결 대기</span>
+                <span class="screen-open">압력센서 열기 →</span>
+            </a>
+            <a class="screen-card" href="camera.html">
+                <h2>카메라 인원 인식</h2>
+                <p>실시간 영상과 객실·승강장의 인원 집계를 함께 봅니다.</p>
+                <span class="equipment-status" id="camera-status">카메라 데이터 대기</span>
+                <span class="screen-open">카메라 인원 인식 열기 →</span>
+            </a>
+        </nav>
+    </main>
+</body>
+</html>

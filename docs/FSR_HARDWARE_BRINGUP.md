@@ -4,11 +4,43 @@
 **ADC는 무게가 아니다.** Calibration, tare, force equation, 차량 중량 fusion,
 freshness rejection, CompositeInputSource, Guidance/LED 연결은 아직 구현하지 않는다.
 기존 `railflow`, `MockInput`, `InputFrame`, core 계산과 OpenCV optional 구조는 그대로 유지한다.
+압력센서 3개와 LED 스트립의 독립 시험은 [별도 Uno 스케치와 배선 안내](FSR_LED_TEST.md)를 사용한다.
+최종 9채널 스케치의 차량별 하중 합산과 LED 모드는 [차량별 하중과 LED](VEHICLE_LOAD_LED.md)에 정리한다.
 
-차량별 FSR은 30cm 길이 방향에 3개씩 일렬 배치한다. 센서 간격은 아직 미확정이다.
+25 × 15 cm 차량마다 FSR402 3개를 삼각형으로 배치한다. 장착 좌표와 간격은 제작 단계에서 정한다.
 모형 치수·센서 순서의 기준은 [FINAL_MODEL_LAYOUT.md](FINAL_MODEL_LAYOUT.md)다.
 
 ## Wiring
+
+![60행 빵판에 FSR402 9개와 LED를 Uno 5V로 연결한 전체 배선도](images/railflow-60row-uno-led-wiring.png)
+
+[기존 50행 배선도](images/railflow-50row-uno-led-wiring.png) · [기존 1호차 시험 배선도](images/railflow-car1-fsr-test.png)
+
+카메라와 Uno는 PC에 각각 USB로 연결한다. 그림에서는 빵판을 가로로 돌려 `A–E`가 위, `F–J`가 아래에 있다.
+빵판 구멍에 꽂는 위치는 다음 표를 따른다. `D2`처럼 문자와 번호를 합쳐 쓴 표기는 이 표에서 모두 빵판 구멍을 가리킨다.
+
+| 차량 | MUX 채널 | FSR 두 선 | `+` 레일에서 오는 점퍼 | MUX로 가는 점퍼 | 10kΩ 저항 양 끝 | `-` 레일로 가는 점퍼 |
+| --- | --- | --- | --- | --- | --- | --- |
+| CAR1 | C0 | A1, A2 | B1 | B2 | D2, D5 | E5 |
+| CAR1 | C1 | A12, A13 | B12 | B13 | D13, D16 | E16 |
+| CAR2 | C2 | A23, A24 | B23 | B24 | D24, D27 | E27 |
+| CAR2 | C3 | A34, A35 | B34 | B35 | D35, D38 | E38 |
+| CAR3 | C4 | A45, A46 | B45 | B46 | D46, D49 | E49 |
+| CAR3 | C5 | A56, A57 | B56 | B57 | D57, D60 | E60 |
+| CAR1 | C6 | F7, F8 | G7 | G8 | I8, I11 | J11 |
+| CAR2 | C7 | F32, F33 | G32 | G33 | I33, I36 | J36 |
+| CAR3 | C8 | F54, F55 | G54 | G55 | I55, I58 | J58 |
+
+위아래의 `+` 레일끼리, `-` 레일끼리 각각 연결한다. 그림의 두 점퍼는 40행 쪽과 42행 쪽을 예로 들었다.
+실물 빵판에서 전원 레일이 길이 방향으로 갈라져 있으면 갈라진 자리도 같은 극끼리 이어 준다.
+
+Uno `5V`는 한 선을 분기해 A–E 쪽 빨간 `+` 레일의 3행 쪽과 5V WS2812 계열 스트립의 `+5V`에 공급한다.
+Uno `GND`는 A–E 쪽 파란 `-` 레일의 1행 쪽, 스트립 `GND`는 같은 구간의 3행 쪽에 연결한다.
+실물 전원 레일 구멍이 행 번호에 맞지 않으면 Uno GND 점퍼 바로 옆의 같은 레일 구멍으로 연결한다.
+Uno `D6`을 `F16`에, 330Ω 저항을 `I16`과 `I19` 사이에, `G19`를 스트립 `DIN`에 연결한다.
+현재 밝기는 8/255이며, 3량의 45개를 동시에 켤 때는
+전체 USB 입력전류가 보드와 USB 포트의 허용 범위에 있는지 확인한다.
+[Adafruit NeoPixel 결선 안내](https://learn.adafruit.com/adafruit-neopixel-uberguide/basic-connections)
 
 전원을 끈 상태에서 결선한다. 모듈의 실제 핀 라벨과 전원/신호 허용 범위를 확인한다.
 CD74HC4067 보드의 SIG/COM 표기는 보드에 따라 다를 수 있다.
@@ -30,9 +62,9 @@ Uno 보드 정보는 [Arduino Uno Rev3 공식 문서](https://docs.arduino.cc/ha
 
 | 차량 | MUX 채널 | RF1 필드 |
 | --- | --- | --- |
-| CAR1 | C0, C1, C2 | adc0, adc1, adc2 |
-| CAR2 | C3, C4, C5 | adc3, adc4, adc5 |
-| CAR3 | C6, C7, C8 | adc6, adc7, adc8 |
+| CAR1 | C0, C6, C1 | adc0, adc6, adc1 |
+| CAR2 | C2, C7, C3 | adc2, adc7, adc3 |
+| CAR3 | C4, C5, C8 | adc4, adc5, adc8 |
 
 **센서별 독립 voltage divider 9개**가 필요하다. 예를 들어 각 채널마다
 `5V → FSR → 측정 노드 → 고정 저항 → GND`로 구성하고, 측정 노드를 해당 MUX Cn에 연결한다.

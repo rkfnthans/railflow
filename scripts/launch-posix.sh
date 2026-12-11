@@ -22,26 +22,34 @@ case "$system" in
 esac
 
 echo "RailFlow host: $system / $architecture"
+build="$root/build/native/$platform-$architecture"
+if [ "$platform" = windows ]; then build="$root/build/native/windows-x64"; fi
+local_binary="$build/$program"
+if [ "$platform" = windows ]; then
+    local_binary="$build/Release/$program.exe"
+    if [ ! -f "$local_binary" ]; then local_binary="$build/$program.exe"; fi
+fi
+if [ -f "$build/.railflow-building" ]; then
+    echo "Local build is unfinished. Run BUILD_RAILFLOW again and fix any reported errors." >&2
+    exit 1
+elif [ -f "$build/.railflow-ready" ]; then
+    if [ ! -x "$local_binary" ]; then
+        echo "Local build does not include $program. Run a full BUILD_RAILFLOW build." >&2
+        exit 1
+    fi
+    binary="$local_binary"
+    echo "Using local build: $binary"
+fi
 if [ ! -x "$binary" ]; then
     if [ ! -f "$root/CMakeLists.txt" ]; then
         echo "Missing executable: $binary. Extract the entire runtime ZIP." >&2
         exit 1
     fi
-    if ! command -v cmake >/dev/null 2>&1; then
-        echo "Source build requires CMake and a C++20 compiler. The runtime ZIP includes ready-built programs." >&2
-        exit 1
-    fi
-    build="$root/build/native/$platform-$architecture"
-    opencv=OFF
-    case "$program" in railflow_camera_preview|railflow_detect) opencv=ON ;; esac
-    cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release \
-        -DRAILFLOW_ENABLE_OPENCV="$opencv" -DRAILFLOW_ENABLE_CAMERA_PREVIEW=ON
-    cmake --build "$build" --config Release --target "$program" --parallel
-    binary="$build/$program"
-    if [ "$platform" = windows ]; then
-        binary="$build/Release/$program.exe"
-        if [ ! -f "$binary" ]; then binary="$build/$program.exe"; fi
-    fi
+    case "$program" in
+        railflow_camera_preview|railflow_detect) /bin/bash "$root/scripts/build-native.sh" ;;
+        *) /bin/bash "$root/scripts/build-native.sh" --core ;;
+    esac
+    binary="$local_binary"
 fi
 
 work="${RAILFLOW_WORK_DIR:-$root}"

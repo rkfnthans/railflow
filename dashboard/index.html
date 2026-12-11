@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RailFlow 차량 안내 시연</title>
+    <link rel="stylesheet" href="monitor.css?v=live-portal-1">
+    <script src="monitor.js?v=pressure-calibration-1" defer></script>
+</head>
+<body>
+    <main>
+        <header>
+            <div>
+                <a class="home-link" href="/">← RailFlow 메인</a>
+                <h1 id="title">차량 안내</h1>
+                <p class="simulation" id="data-source">압력센서 연결 대기</p>
+            </div>
+            <button id="reset" type="button" disabled>화재 시연 해제</button>
+        </header>
+        <div id="monitors"></div>
+        <p id="notice" role="status"></p>
+    </main>
+    <template id="monitor-template">
+        <article class="monitor">
+            <div class="display-header">
+                <h2><button class="car" type="button" aria-expanded="false"></button></h2>
+                <span class="indicator"></span>
+            </div>
+            <div class="message" aria-live="polite">
+                <p class="alert" hidden></p>
+                <p class="headline"></p>
+                <p class="detail"></p>
+                <div class="route" aria-hidden="true" hidden></div>
+            </div>
+            <section class="inside" hidden>
+                <p class="inside-source"></p>
+                <p class="inside-headline"></p>
+                <p class="inside-detail"></p>
+                <div class="cabin" aria-label="같은 객실의 앞쪽과 뒤쪽" role="group" hidden>
+                    <span class="cabin-zone cabin-front"></span>
+                    <span class="cabin-zone cabin-rear"></span>
+                    <span class="cabin-track" aria-hidden="true">
+                        <span class="cabin-arrow"></span>
+                    </span>
+                </div>
+                <p class="cabin-summary" hidden></p>
+            </section>
+            <div class="buttons">
+                <button class="fire" type="button">모의 화재</button>
+                <button class="open" type="button">개별 화면 열기</button>
+            </div>
+        </article>
+    </template>
+</body>
+</html>

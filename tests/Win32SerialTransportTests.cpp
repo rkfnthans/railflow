@@ -28,6 +28,7 @@ namespace
     std::deque<ReadStep> script;
     std::wstring openedPath;
     unsigned int openedBaud{};
+    std::string writtenBytes;
     int openCount{};
     int closeCount{};
     bool interrupted{};
@@ -37,6 +38,8 @@ namespace
     {
     public:
         ~FakeComPort() override { ++closeCount; }
+
+        void write(std::string_view bytes) override { writtenBytes += bytes; }
 
         Win32SerialRead read(std::span<char> buffer, std::chrono::milliseconds timeout) override
         {
@@ -101,6 +104,8 @@ namespace
     {
         Win32SerialLineTransport transport("COM3", {115200, 0ms, 64});
         check(openedPath == LR"(\\.\COM3)" && openedBaud == 115200, "COM3 and RF1 baud passed to driver");
+        transport.writeBytes("RFL1,GAR\n");
+        check(writtenBytes == "RFL1,GAR\n", "LED command is sent intact to the native COM port");
         script = {{ReadEvent::Data, firstFrame.substr(0, 12)}, {ReadEvent::Timeout, {}},
                   {ReadEvent::Data, firstFrame.substr(12) + "\r\n" + secondFrame + "\n"}};
         check(!transport.readLine() && !transport.readLine(), "Partial frame survives an idle timeout");
@@ -133,7 +138,7 @@ namespace
             check(stats.validFrames == 1 && stats.invalidLines == 1 && transport.discardedOverlongLines() == 1,
                 "Monitor accepts RF1 and rejects out-of-range ADC, overlong and damaged input");
         }
-        check(out.str().find("CAR1 raw: 9 8 7\nCAR2 raw: 6 5 4\nCAR3 raw: 3 2 1\n") != std::string::npos,
+        check(out.str().find("CAR1 raw: 9 3 8\nCAR2 raw: 7 2 6\nCAR3 raw: 5 4 1\n") != std::string::npos,
             "Monitor groups nine ADC values in wire order");
         std::ifstream csv(file);
         std::string header;
@@ -160,7 +165,7 @@ namespace
         {
             CalibrationDatasetRecorder csv(file.string(), metadata);
             const auto stats = runCalibrationCapture(reopened, csv, {0ms, 2s, 1}, [] { return false; });
-            check(stats.validFrames == 1 && stats.invalidFrames == 1 && stats.adc[6].mean == 3
+            check(stats.validFrames == 1 && stats.invalidFrames == 1 && stats.adc[4].mean == 5
                 && stats.adc[8].mean == 1, "New capture excludes stale bytes and observes CAR3 ADC values");
         }
         std::ifstream csv(file);

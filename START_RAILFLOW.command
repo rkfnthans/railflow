@@ -29,7 +29,7 @@ serial_port() {
 }
 
 while true; do
-    printf '\nRailFlow\n1. Mock demo (3 frames and CSV)\n2. Train layout\n3. Camera preview\n4. Find cameras\n5. Test display\n6. Serial raw ADC monitor\n7. Calibration recorder\n0. Exit\n'
+    printf '\nRailFlow\n1. Mock demo (3 frames and CSV)\n2. Train layout\n3. Camera preview\n4. Find cameras\n5. Test display\n6. Serial raw ADC monitor\n7. Calibration recorder\n8. Build all programs and run tests\n9. Detect colored foam heads\n0. Exit\n'
     read -r -p "Select: " selection || exit 0
     case "$selection" in
         1) run_program railflow --demo --frames 3 --period-ms 100 ;;
@@ -61,7 +61,14 @@ while true; do
             run_program railflow_calibration_record "$port" --vehicle "$vehicle" --weight-g "$weight" \
                 --position "$position" --trial "$trial" --output "$dataset"
             ;;
+        8) /bin/bash "$root/scripts/build-native.sh" ;;
+        9)
+            read -r -p "Camera index [0]: " camera
+            read -r -p "Color [all/blue/yellow/green/black/brown/red]: " color
+            run_program railflow_camera_preview --camera "${camera:-0}" --detect-heads "${color:-all}" \
+                --width 1920 --height 1080 --fps 30
+            ;;
         0) exit 0 ;;
-        *) echo "Choose 0 through 7." ;;
+        *) echo "Choose 0 through 9." ;;
     esac
 done

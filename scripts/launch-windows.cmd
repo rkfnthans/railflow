@@ -13,6 +13,12 @@ if not defined validProgram (
     exit /b 2
 )
 echo RailFlow host: Windows / %PROCESSOR_ARCHITECTURE%
+set "build=%root%\build\native\windows-x64"
+if exist "%build%\.railflow-building" (
+    echo Local build is unfinished. Run BUILD_RAILFLOW again and fix any reported errors.
+    exit /b 1
+)
+if exist "%build%\.railflow-ready" goto localBuild
 set "binary=%root%\bin\windows-x64\%RAILFLOW_PROGRAM%.exe"
 if exist "%binary%" goto ready
 set "binary=%root%\%RAILFLOW_PROGRAM%.exe"
@@ -21,22 +27,20 @@ if not exist "%root%\CMakeLists.txt" (
     echo Missing executable. Extract the entire runtime ZIP.
     exit /b 1
 )
-where cmake >nul 2>&1
-if errorlevel 1 (
-    echo Source build requires CMake and Visual Studio C++ Build Tools.
-    echo The runtime ZIP includes ready-built programs.
-    exit /b 1
-)
-set "build=%root%\build\native\windows-x64"
-set "opencv=OFF"
-if "%RAILFLOW_PROGRAM%"=="railflow_camera_preview" set "opencv=ON"
-if "%RAILFLOW_PROGRAM%"=="railflow_detect" set "opencv=ON"
-cmake -S "%root%" -B "%build%" -DCMAKE_BUILD_TYPE=Release -DRAILFLOW_ENABLE_OPENCV=%opencv% -DRAILFLOW_ENABLE_CAMERA_PREVIEW=ON
+set "buildOption=--core"
+if "%RAILFLOW_PROGRAM%"=="railflow_camera_preview" set "buildOption="
+if "%RAILFLOW_PROGRAM%"=="railflow_detect" set "buildOption="
+call "%~dp0build-native.cmd" %buildOption%
 if errorlevel 1 exit /b 1
-cmake --build "%build%" --config Release --target %RAILFLOW_PROGRAM% --parallel
-if errorlevel 1 exit /b 1
+
+:localBuild
 set "binary=%build%\Release\%RAILFLOW_PROGRAM%.exe"
 if not exist "%binary%" set "binary=%build%\%RAILFLOW_PROGRAM%.exe"
+if not exist "%binary%" (
+    echo Local build does not include %RAILFLOW_PROGRAM%. Run a full BUILD_RAILFLOW build.
+    exit /b 1
+)
+echo Using local build: %binary%
 
 :ready
 if not defined RAILFLOW_WORK_DIR set "RAILFLOW_WORK_DIR=%root%"

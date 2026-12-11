@@ -69,6 +69,34 @@ ctest --test-dir build/camera-windows-x64 --output-on-failure
   없을 때의 대체 경로를 검사한 기록이다.
 - `build`, 새 로그와 시스템 검사 결과는 Git 업로드에서 제외하며 `bin`은 업로드 대상이다.
 
+## 소스 전체 빌드 진입점 추가 — 2026-11-20
+
+`BUILD_RAILFLOW.cmd` / `BUILD_RAILFLOW.command`와 공통 `scripts/build-native.cmake`를 추가했다.
+전체 빌드는 PC 프로그램 5개와 자동 테스트를 생성하고, 테스트까지 통과한 빌드를 시작 파일에서
+우선 사용한다. 새 `NativeLauncherTests`는 미리 빌드한 파일과 로컬 빌드를 구분해 실행하는지,
+공백 경로, Windows Release 폴더, 실패한 빌드와 누락된 실행 파일의 오류 처리를 검증한다.
+이 검사로 발견한 Windows 직접 실행의 종료 코드 누락도 수정했다.
+
+검증 결과:
+
+| 구성 | 결과 |
+| --- | --- |
+| Mac `BUILD_RAILFLOW.command --core` | 핵심 전체 빌드 + 26/26 테스트 통과 |
+| Mac `BUILD_RAILFLOW.command` 전체 구성 | OpenCV 소스 포함 전체 빌드 + 30/30 통과 |
+| Windows x64 교차 컴파일 / OpenCV 소스 포함 | 28/28 테스트 Wine에서 통과 |
+| Mac 새 로컬 빌드로 `TEST_SYSTEM.command` | 7/7 통과 |
+| Windows Release 폴더의 새 빌드로 `TEST_SYSTEM.cmd` / Wine | 7/7 통과, 실제 실행 파일의 해시 기록 확인 |
+
+공식 OpenCV 4.12.0 아카이브를 내려받아 SHA256
+`44c106d5bb47efec04e531fd93008b3fcd1d27138985c5baf4eafac0e1ec9e9d`를 확인했다.
+검사에서는 같은 아카이브를 `RAILFLOW_OPENCV_ARCHIVE`로 지정해 재다운로드를 생략하고
+FetchContent의 해시 검사·압축 해제·호환성 수정·컴파일 과정을 실행했다. 기본 설정은 공식 URL을 사용한다.
+Mac 새 빌드의 카메라 창에서 테스트 패턴 30프레임 표시·정상 종료도 확인했다.
+이 환경에서는 새 Windows 빌드 버튼과 MSVC 전체 빌드를 실제 Windows에서 실행하지 않았다.
+Windows 생성 파일 및 시작 파일 선택은 Wine으로 검사했다.
+의도적으로 존재하지 않는 컴파일러를 지정한 구성 실패도 검사했다.
+실패가 호출자에게 전달되고 해당 빌드에 성공 표시가 생기지 않는 것을 확인했다.
+
 카메라 테스트 패턴은 `TEST_PATTERN`으로 표시된다. 사용자에게 받은 기존 Windows 로그에서는
 카메라 1 / DirectShow / 640×480 영상이 정상 동작했지만, 이번 Mac 패키징 검사에서는 실제 USB 카메라나
 Arduino를 새로 연결하지 않았다. FSR 실측 보정, ADC→그램 변환과 실제 센서 기반 혼잡도 연결은

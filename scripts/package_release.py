@@ -113,6 +113,8 @@ def main():
         shutil.copy2(root / "START_RAILFLOW.command", runtime / "START_RAILFLOW.command")
         (runtime / "START_RAILFLOW.command").chmod(0o755)
         batch(root / "START_RAILFLOW.cmd", runtime / "START_RAILFLOW.cmd")
+        shutil.copy2(root / "BUILD_RAILFLOW.command", runtime / "BUILD_RAILFLOW.command")
+        batch(root / "BUILD_RAILFLOW.cmd", runtime / "BUILD_RAILFLOW.cmd")
         aliases = {
             "windows-camera.cmd": "START_CAMERA.cmd",
             "windows-camera-probe.cmd": "CHECK_CAMERAS.cmd",
@@ -140,10 +142,12 @@ def main():
         manifest = {
             "platforms": ["Windows x64", "macOS arm64", "macOS x86_64"],
             "macos_deployment_target": "11.0",
-            "car_length_cm": 30,
+            "car_length_cm": 25,
             "car_width_cm": 15,
             "car_count": 3,
             "fsr_count": 9,
+            "fsr_model": "FSR402",
+            "fsr_layout": "triangle per car",
             "sha256": {},
         }
         for path in sorted(runtime.rglob("*")):

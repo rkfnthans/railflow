@@ -1,0 +1,12 @@
+%YAML:1.0
+---
+# The rightmost car is CAR1. Each interior divider extends into the platform.
+width: 1280
+height: 720
+reverse_car_order: 1
+reverse_car_ends: 1
+platform_back: [ [140, 120], [453, 64], [782, 48], [1153, 93] ]
+# The platform ends on the gray floor before the yellow tactile strip.
+platform_edge: [ [178, 281], [468, 256], [788, 240], [1120, 244] ]
+train_door:    [ [243, 401], [478, 397], [793, 391], [1044, 379] ]
+train_wall:    [ [254, 576], [492, 588], [799, 581], [1043, 556] ]

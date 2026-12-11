@@ -34,7 +34,7 @@ ctest --test-dir build-win -C Release --output-on-failure
 .\build-win\Release\railflow.exe --demo --frames 3 --period-ms 100 --no-log
 ```
 
-위 구성은 OpenCV와 Arduino 없이 실행할 수 있습니다. `--layout`은 30 × 15 × 약 15 cm인 3량과 길이 방향 FSR 9개의 채널을 표시합니다. `--demo`는 Mock 차량 하중과 승객 위치로 차량별 혼잡도, Zone별 인원수, 추천 승차 위치를 계산합니다. Mock 결과를 `data/logs/railflow_log.csv`에 추가하려면 `--no-log`를 빼고 실행합니다. Windows 테스트의 `Win32SerialTransportTests`는 가상 COM 입력으로 두 시리얼 도구의 처리 및 CSV 기록을 검증합니다.
+위 구성은 OpenCV와 Arduino 없이 실행할 수 있습니다. `--layout`은 25 × 15 × 약 15 cm인 3량과 차량마다 삼각형으로 배치한 FSR402의 채널을 표시합니다. `--demo`는 Mock 차량 하중과 승객 위치로 차량별 혼잡도, Zone별 인원수, 추천 승차 위치를 계산합니다. Mock 결과를 `data/logs/railflow_log.csv`에 추가하려면 `--no-log`를 빼고 실행합니다. Windows 테스트의 `Win32SerialTransportTests`는 가상 COM 입력으로 두 시리얼 도구의 처리 및 CSV 기록을 검증합니다.
 
 ## Arduino COM 포트 및 raw ADC 모니터
 
@@ -50,7 +50,7 @@ Arduino IDE의 Serial Monitor와 같은 포트를 사용하는 다른 프로그�
 .\build-win\Release\railflow_serial_monitor.exe COM10 --baud 115200 --timeout-ms 100 --frames 10 --record data\raw_adc.csv
 ```
 
-RF1 기본 설정은 115200 baud, 8N1이며 흐름 제어를 끕니다. 모니터는 CAR1 C0–C2, CAR2 C3–C5, CAR3 C6–C8의 ADC 값(0–1023)을 표시하고 `--record` 경로에 추가합니다. `--frames`를 빼면 Ctrl+C를 누를 때까지 수신합니다. `--timeout-ms`는 한 줄 읽기의 대기 한도입니다.
+RF1 기본 설정은 115200 baud, 8N1이며 흐름 제어를 끕니다. 모니터는 CAR1 C0·C6·C1, CAR2 C2·C7·C3, CAR3 C4·C5·C8 순서로 ADC 값(0–1023)을 표시합니다. `--record`의 CSV는 C0부터 C8까지 채널 순서로 기록합니다. `--frames`를 빼면 Ctrl+C를 누를 때까지 수신합니다. `--timeout-ms`는 한 줄 읽기의 대기 한도입니다.
 
 ## FSR 보정 데이터 기록
 
